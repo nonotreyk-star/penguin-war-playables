@@ -463,7 +463,7 @@ NOISE_GLSL,
 '  vec3 sky=mix(vec3(.094,.44,.96),vec3(.96,1.26,1.4),band);float spk=pow(nh,56.)+smoothstep(.82,.93,nh)*.28;',
 '  col=mix(col,sky,iceM*(.20+.47*fres));col+=iceM*lit*(.23*band+.84*spk);col+=vec3(.28,.34,.36)*(ic.x*(1.-ic.x)*flat_*detail);}',
 ' vec3 tr=trail(vT.z);float ex=0.;if(tr.z>.001){float dx=abs(vT.x-tr.x);float hw=tr.y;float t=dx/max(hw,.1);',
-'  ex=(1.-smoothstep(.78,1.,t))*tr.z;',
+'  float wv=(vn(vec2(vT.z*.7,tr.x))-.5)*.08;ex=(1.-smoothstep(.9+wv,.975+wv,t))*tr.z;',
 '  float edgeR=t;float rimI=1.-smoothstep(.04,.16,abs(t-.96));',
 '  if(ex>.001){vec4 stk=texture(uWind,pw*vec2(.27,.036)+.27)-.5;vec2 rp=slope*.115+stk.rg*vec2(.058,.021);vec3 ni=normalize(surf+vec3(rp.x,0.,rp.y));',
 '   vec3 ray=reflect(-V,ni);float fr2=1.-clamp(dot(V,ni),0.,1.);float sa=clamp(ray.y,0.,1.);',
@@ -477,8 +477,10 @@ NOISE_GLSL,
 '   float scr=1.-smoothstep(.012,.012+pix*1.5,abs(fract((vT.x-tr.x)/.55)-.5)*.55);',
 '   pic+=clamp(.13+1.65*stk.b+.55*fold,0.,1.)*scr*.6*vec3(.23,.29,.32)*clamp(.012/pix,0.,1.);',
 '   pic*=mix(vec3(.46,.61,.8),vec3(1.),sh);',
+'   float fw=vn(vec2(vT.x*.55+vn(vec2(vT.z*.05,3.))*3.,vT.z*.11));float frost=smoothstep(.5,.78,fw)*(.55+.45*vn(vec2(vT.x*2.3,vT.z*.6)));',
+'   pic=mix(pic,vec3(.95,.99,1.07),frost*.62);float fl=vn(vec2(vT.x*13.,vT.z*.3)+vec2(0.,vT.x*.8));pic+=smoothstep(.68,.82,fl)*smoothstep(.35,.7,vn(vec2(vT.x*2.,vT.z*.9)))*.13*vec3(.8,.92,1.)*clamp(.03/pix,0.,1.);float lm=dot(pic,vec3(.3,.59,.11));pic=max(mix(vec3(lm),pic,1.0)*vec3(.9,.97,1.02),0.);pic=mix(pic,vec3(.8,.93,1.03),.1);',
 '   col=mix(col,pic,ex);}',
-'  float pow_=smoothstep(.85,1.05,t)*(1.-smoothstep(1.05,1.35,t))*tr.z;col+=vec3(.50,.59,.69)*pow_*(.55+.45*vn(vec2(vT.x*9.,vT.z*4.)))*(.5+.5*lit);}',
+'  float pow_=smoothstep(.9,1.0,t)*(1.-smoothstep(1.0,1.22,t))*tr.z;col+=vec3(.62,.70,.78)*pow_*(.55+.45*vn(vec2(vT.x*9.,vT.z*4.)))*(.5+.5*lit);}',
 ' float dist=distance(uCam,vW);float far=1.-smoothstep(24.*.35,24.,dist);',
 ' vec2 sp=pw*10.;vec2 cell=floor(sp);vec2 fc=sp-cell;float hh=h21(cell);vec2 cc=.25+.5*vec2(h21(cell+17.31),h21(cell+43.7));',
 ' float r=.112*(.55+.9*fract(hh*13.7));float d=length(fc-cc);float tw=.5+.5*sin(uTime*3.+hh*80.+dot(V.xz,vec2(9.,7.)));',
@@ -1087,12 +1089,12 @@ var MAXVIS = 96;
 var BLUE = [0.14, 0.5, 0.98];  // SaucerBlue.mat
 var PENM = { m1: [0.5, 0.45, 0.42, 0.65], m2: [0.3, 0.05, 0.05, 0.95] };   // PenguinVisualMeshy (réglages de course)
 var mPen = E.mesh(A.penguin.g), mBrig = E.mesh(A.brig.g), mKing = E.mesh(A.king.g);
-var bSled = E.batch(E.mesh(A.sled.g), MAXVIS + 4, { rim: 0.3, spec: 0.35, m1: PENM.m1, m2: PENM.m2 });
+var bSled = E.batch(E.mesh(A.sled.g), MAXVIS + 4, { rim: 0.12, spec: 0.3, emis: 0.16, m1: [0.5, 0.75, 0.42, 0.65], m2: [0.15, 0.05, 0.05, 0.95] });
 var bPen = E.batch(mPen, MAXVIS + 4, { tex: E.texImg(A.penguin.img), rim: 0.3, spec: 0.2, m1: PENM.m1, m2: PENM.m2 });
 var bCan3 = E.batch(E.mesh(A.cannon3.g), MAXVIS + 4, { rim: 0.3, spec: 0.5, m1: PENM.m1, m2: PENM.m2 });       // BLASTER (une arme)
 var bCan4 = E.batch(E.mesh(A.cannon4.g), (MAXVIS + 4) * 2, { rim: 0.3, spec: 0.5, m1: PENM.m1, m2: PENM.m2 });   // TWIN SMGS (deux armes)
 var bBrig = E.batch(mBrig, 220, { tex: E.texImg(A.brig.img), rim: 0.3, spec: 0.2, m1: [0.3, 0.55, 0.4, 0.45], m2: [0.35, 0.05, 0.32, 0.95] });
-var bKing = E.batch(mKing, 1, { tex: E.texImg(A.king.img), rim: 0.3, spec: 0.15 });
+var bKing = E.batch(mKing, 1, { tex: E.texImg(A.king.img), rim: 0.18, spec: 0.15, m1: [0.65, 0.5, 0.36, 0.8], m2: [0.22, 0.05, 0.05, 0.95] });   // Roi plus contrasté (moins délavé)
 var gHorn = G.cone(0.2, 0.75, 12, [226, 222, 210, 255], [250, 248, 242, 255], false);
 var bHorn = E.batch(E.mesh(gHorn), 1, { rim: 0.4, spec: 0.5 });
 var bCoin = E.batch(E.mesh(G.coin()), 180, { rim: 0.35, spec: 1.2, emis: 0.12, noShadow: false });
@@ -1409,7 +1411,7 @@ if (CFG.hook && !hookOff && S.t > 2.8) { hookOff = true; $('hook').className = '
 if (tutoEnd && S.t > tutoEnd) { tutoEnd = 0; hideTuto(); }
 if (!CFG.sling && !tutoShown && S.t > 0.6 && S.auto) { tutoShown = true; showTuto('swipe'); tutoEnd = S.t + 2.8; }
 if (S.state === 'menu') { stepMenu(dt); stepFx(dt); E.updParticles(dt); return; }
-if (S.state === 'intro') { S.introT += dt; if (S.introT >= introDur()) { S.state = 'aim'; sling.t = 0; sling.autoT = S.run > 1 ? 0.55 : (CFG.autoLaunch || 6); } stepFx(dt); E.updParticles(dt); return; }
+if (S.state === 'intro') { S.introT += dt; if (S.introT >= introDur()) { S.state = 'aim'; sling.t = 0; sling.autoT = S.run > 1 ? (CFG.pullEachRun ? (CFG.autoLaunch2 || 3) : 0.55) : (CFG.autoLaunch || 6); } stepFx(dt); E.updParticles(dt); return; }
 if (S.state === 'over') { S.overT += dt; if (S.overT > 1.0 && $('over').className !== 'show') showOver(); if (S.overT > (CFG.overAuto || 3.2) && S.t - S.lastTouch > 1.5) goMenu(); }
 if (S.state === 'aim') stepAim(dt);
 else stepRun(dt);
@@ -1427,7 +1429,7 @@ function stepAim(dt) {
 sling.t += dt;
 if (!sling.pulling) sling.pull = Math.max(0, sling.pull - dt * 4);
 if (S.auto && sling.t > (CFG.aimDemo || 1.2) && !tutoShown && CFG.aimTuto !== false) { tutoShown = true; showTuto('pull'); }
-var ad = S.run > 1 ? 0.05 : (CFG.aimDemo || 1.2);
+var ad = S.run > 1 && !CFG.pullEachRun ? 0.05 : (CFG.aimDemo || 1.2);
 if (S.auto && sling.t > ad) { var k = ((sling.t - ad) % 1.6) / 1.6; sling.pull = Math.sin(clamp(k / 0.7, 0, 1) * PI / 2) * 0.75 * (k < 0.85 ? 1 : 0); }
 if (S.auto && sling.t > sling.autoT) { sling.pull = 0.8; hideTuto(); launch(); return; }
 hint(sling.pull > 0 && sling.pull < 0.15 && sling.pulling ? 'Pull a bit more...' : 'Pull down, then release!');
@@ -1453,7 +1455,7 @@ var hw = armyHalf(), lim = Math.max(0, HALF - hw - 0.25);
 if (S.auto && CFG.steer === 'smart' && (st === 'run' || st === 'launch')) S.tx = autoTarget();
 if (st === 'arena' || st === 'boss') S.tx = lerp(S.tx, 0, 1 - Math.exp(-dt * 2));
 S.tx = clamp(S.tx, -lim, lim);
-var sdm = smoothDamp(S.x, S.tx, S.vx || 0, S.touching ? (CFG.steerTime || 0.1) : 0.2, CFG.latMax || 16, dt);
+var sdm = smoothDamp(S.x, S.tx, S.vx || 0, S.touching ? (CFG.steerTime || 0.1) : S.auto ? 0.36 : 0.2, S.auto && !S.touching ? 7 : (CFG.latMax || 16), dt);   // pilote auto : virages plus doux (sillon droit comme dans le jeu)
 S.x = sdm[0]; S.vx = sdm[1]; if (S.x > lim) { S.x = lim; if (S.vx > 0) S.vx = 0; } if (S.x < -lim) { S.x = -lim; if (S.vx < 0) S.vx = 0; }
 S.lean = lerp(S.lean || 0, clamp(S.vx * 0.0524, -0.384, 0.384), 1 - Math.exp(-dt * 10));
 snowSpray(dt);
@@ -1471,10 +1473,17 @@ trailPush();
 if (glideGain && !muted) { glideGain.gain.value = lerp(glideGain.gain.value, (st === 'run' && !S.air) ? 0.3 + 0.1 * Math.min(1, Math.abs(S.vx || 0) / 6) : 0, 0.1); if (glideSrc) glideSrc.playbackRate.value = 0.85 + S.v / SPEED * 0.2; }
 }
 var sprayAcc = 0;
+var puffAcc = 0;
 function snowSpray(dt) {
 if (S.air || S.y > 0.15 || !(S.state === 'run' || S.state === 'arena') || S.v < 3 || !pens.length) return;
 var turn = Math.min(1, Math.abs(S.vx || 0) / 7);
-sprayAcc += dt * (24 + Math.min(pens.length, 50) * 0.8) * (0.6 + turn * 1.8);
+sprayAcc += dt * (40 + Math.min(pens.length, 60) * 1.2) * (0.7 + turn * 1.6);
+puffAcc += dt * (5 + Math.min(pens.length, 60) * 0.35);
+while (puffAcc >= 1) {
+puffAcc -= 1; var q = pens[Math.floor(rnd() * pens.length)];
+E.emit({ x: S.x + q.ox + rr(-0.3, 0.3), y: rr(0.15, 0.35), z: S.z + q.oz - rr(0.1, 0.5), vx: rr(-0.5, 0.5), vy: rr(0.2, 0.6), vz: S.v * rr(0.45, 0.7), max: rr(0.5, 0.85), size: rr(0.35, 0.5), size1: rr(0.9, 1.4), r: 0.95, g: 0.97, b: 1, a: 0.42, a1: 0, shape: 0, drag: 1.5 });
+if (rnd() < 0.35) E.emit({ x: S.x + q.ox + rr(-0.4, 0.4), y: rr(0.1, 0.5), z: S.z + q.oz + rr(-0.3, 0.3), vx: rr(-0.8, 0.8), vy: rr(0.5, 1.4), vz: S.v * 0.8, max: rr(0.3, 0.6), size: rr(0.05, 0.09), r: 1, g: 1, b: 1, a: 1, a1: 0, shape: 1, add: true, grav: 2 });
+}
 while (sprayAcc >= 1) {
 sprayAcc -= 1;
 var p = pens[Math.floor(rnd() * pens.length)], out = (S.vx || 0) > 0 ? -1 : 1, sd = turn > 0.25 && rnd() < 0.7 ? out : (rnd() < 0.5 ? -1 : 1);
@@ -1516,7 +1525,7 @@ return S.tx;
 }
 function shoot(dt) {
 var n = pens.length; if (!n) return;
-var rate = clamp(7.2 - 0.075 * n, 2.4, 6.8) * S.rateMul, cap = 75 / Math.max(1, n * rate);
+var rate = clamp(7.2 - 0.075 * n, 2.4, 6.8) * S.rateMul, cap = 120 / Math.max(1, n * rate);   // plus de boules à l'écran (nuées du jeu)
 var per = rate * Math.min(1, cap);
 var dmg = S.dmgMul * Math.max(1, S.N / n) / Math.min(1, cap);
 for (var i = 0; i < n; i++) {
@@ -1526,8 +1535,9 @@ p.fire += 1 / per * rr(0.85, 1.15);
 if (S.gen < 4) { p.side = 1; p.kick = 1; } else { p.side = -p.side; if (p.side > 0) p.kick = 1; else p.kick2 = 1; }
 var x = S.x + p.ox + (S.gen < 4 ? 0.26 : p.side * 0.27) * (PEN_H / 0.85), y = S.y + 0.44, z = S.z + p.oz + 0.62;
 var T = BALL_RANGE / BALL_V, vy = 4 * BALL_ARC / T, gr = 8 * BALL_ARC / (T * T);
-var core = E.emit({ x: x, y: y, z: z, vx: 0, vy: vy, vz: BALL_V, max: T, size: 0.17, r: 1, g: 1, b: 1, a: 1, a1: 1, shape: 4, grav: gr });
-var glow = E.emit({ x: x, y: y, z: z - 0.28, vx: 0, vy: vy, vz: BALL_V, max: T, size: 0.16, r: 0.2, g: 0.75, b: 1, a: 0.32, a1: 0.18, shape: 0, add: true, grav: gr, stretch: 2.8 });
+var core = E.emit({ x: x, y: y, z: z, vx: 0, vy: vy, vz: BALL_V, max: T, size: 0.22, r: 1, g: 1, b: 1, a: 1, a1: 1, shape: 4, grav: gr });
+var glow = E.emit({ x: x, y: y, z: z - 0.2, vx: 0, vy: vy, vz: BALL_V, max: T, size: 0.3, r: 0.15, g: 0.7, b: 1, a: 0.5, a1: 0.22, shape: 0, add: true, grav: gr, stretch: 2.0 });
+if (S.v > 3 && rnd() < 18 / Math.max(18, n)) E.emit({ x: x, y: y, z: z - 0.05, vx: 0, vy: 0, vz: S.v, max: 0.09, size: 0.32, size1: 0.12, r: 0.2, g: 0.8, b: 1, a: 0.85, a1: 0, shape: 0, add: true });
 if (core) balls.push({ p: core, g: glow, dmg: dmg, pz: z });
 if (rnd() < 0.08) E.emit({ x: x, y: y, z: z, vx: rr(-0.4, 0.4), vy: rr(0.2, 0.8), vz: 2, max: 0.18, size: 0.18, size1: 0.4, r: 0.75, g: 0.92, b: 1, a: 0.7, shape: 0, add: true });
 }
@@ -1821,7 +1831,7 @@ if (boss.z > S.z + 160) return;
 var fr = animFrame(boss.anim, boss.at * (boss.state === 'defeat' ? 0.8 : 1));
 var s = KING_H * (boss.exploded ? Math.max(0.01, 1 - (boss.t - 0.5) / 0.1) : 1);
 var yaw = PI;
-bKing.add(boss.x, 0, boss.z, yaw, s, s, s, 0, 1, 1, 1, boss.flash > 0 ? (boss.dead ? 0.85 : 0.1) : 0, 0, 0, 0, fr);
+bKing.add(boss.x, 0, boss.z, yaw, s, s, s, 0, 0.8, 0.86, 0.98, boss.flash > 0 ? (boss.dead ? 0.85 : 0.1) : 0, 0, 0, 0, fr);
 var hp = hornPos(fr);
 if (hp) { var c = Math.cos(yaw), sn = Math.sin(yaw), k = s / KING_H; var lx = hp[0] * s, lz = (hp[2] + 0.095) * s; bHorn.add(boss.x + c * lx + sn * lz, (hp[1] - 0.048) * s, boss.z - sn * lx + c * lz, yaw, 2.1 * k, 2.07 * k, 2.1 * k, 0, 1, 1, 1, boss.flash > 0 ? 0.1 : 0, 0.3, 0); }
 }
@@ -1882,8 +1892,9 @@ function drawArmy() {
 bPen.clear(); bSled.clear(); bCan3.clear(); bCan4.clear();
 var ax = S.x, az = S.z, ay = S.y;
 function one(x, y, z, s, yaw, roll, pitch, flash, kickL, kickR) {
+if (y < 0.3) y += Math.max(0, E.height(x, z)) + 0.012;   // posé SUR la neige (la coupelle n'est plus à moitié enfouie)
 var sy = y + 0.045 * s;
-bSled.add(x, y, z, yaw, GEAR * s, GEAR * s, GEAR * s, 0, BLUE[0], BLUE[1], BLUE[2], flash, pitch, roll);
+bSled.add(x, y, z, yaw, GEAR * 1.32 * s, GEAR * 1.1 * s, GEAR * 1.32 * s, 0, BLUE[0], BLUE[1], BLUE[2], flash, pitch, roll);   // coupelle large comme dans le jeu
 bPen.add(x, sy + 0.02 * s, z, yaw, PEN_H * s, PEN_H * s, PEN_H * s, 0, 1, 1, 1, flash, pitch * 0.8, roll * 1.3);
 var c = Math.cos(yaw), sn = Math.sin(yaw);
 if (S.gen < 4) {
@@ -1940,7 +1951,7 @@ for (i = 0; i < ramps.length; i++) { var r = ramps[i]; if (r.z > S.z + 150 || r.
 }
 var camS = { p: null, t: null, fov: 64 };
 function camera(dt) {
-var hw = armyHalf(), zoom = clamp(1.23 + (hw - 0.8) * 0.12, 1.23, 1.475) * (1 + 0.05 * clamp((S.v - 6.5) / 4.5, 0, 1));
+var hw = armyHalf(), zoom = clamp(1.02 + (hw - 0.8) * 0.12, 1.02, 1.3) * (1 + 0.05 * clamp((S.v - 6.5) / 4.5, 0, 1));
 var p, t, fov;
 if (S.state === 'menu' || S.state === 'intro') {
 var MP = [0, 1.0, -4.0], MT = [0, 0.33, 2], AP = [0, 6, -8], AT = [0, -3.5, 9];
@@ -1952,12 +1963,12 @@ var k = sling.pull;
 p = [0, lerp(6, 2.5, k), S.z + lerp(-8, -6.6, k)]; t = [0, lerp(-3.5, -1.8, k), S.z + lerp(9, 11, k)]; fov = 62 - 5 * k;
 } else if (S.state === 'boss' || S.state === 'won' || S.state === 'lost' || (S.state === 'arena' && S.z > arena.z - 4)) {
 if ($('hud').className === 'show') $('hud').className = 'show boss';
-p = [S.x * 0.3, 19, S.z - 19.5]; t = [S.x * 0.3, -0.9, S.z + 10]; fov = 38;
-if (S.state === 'won') { p[1] -= 4; p[2] += 4; t[1] += 1.5; fov = 44; }
+p = [S.x * 0.3, 7.0, S.z - 13.5]; t = [S.x * 0.3, 3.3, S.z + 7]; fov = 50;
+if (S.state === 'won') { p[1] += 1.2; p[2] -= 1.5; t[1] -= 0.8; fov = 60; }
 } else if (S.state === 'over') {
 p = [camS.x || 0, 7.2, S.z - 9.5]; t = [S.x * 0.5, 0, S.z + 4]; fov = 62;
 } else {
-var cdm = smoothDamp(camS.x || 0, S.x * 0.75, camS.vx || 0, 0.3, 1e9, dt); camS.x = cdm[0]; camS.vx = cdm[1];
+var cdm = smoothDamp(camS.x || 0, S.x * 0.88, camS.vx || 0, 0.28, 1e9, dt);   // armée bien centrée comme dans le jeu camS.x = cdm[0]; camS.vx = cdm[1];
 var cx = camS.x, cy = S.y * 0.42;
 p = [cx, 2.9 * zoom + cy, S.z - 6.3 * zoom]; t = [cx + (S.x - cx) * 0.55, 0.45 + S.y * 0.7, S.z + 0.6];
 fov = 64 + 10.8 * clamp((S.v - 6.5) / 4.5, 0, 1);
@@ -1969,7 +1980,7 @@ var kk = 1 - Math.exp(-dt * r);
 for (var i = 0; i < 3; i++) { camS.p[i] = lerp(camS.p[i], p[i], kk); camS.t[i] = lerp(camS.t[i], t[i], kk); }
 camS.p[2] = S.state === 'run' || S.state === 'launch' ? p[2] : camS.p[2]; camS.t[2] = S.state === 'run' || S.state === 'launch' ? t[2] : camS.t[2];
 camS.fov = lerp(camS.fov, fov, 1 - Math.exp(-dt * 3));
-var rg = (S.state === 'run' || S.state === 'launch') ? clamp(-(S.vx || 0) * 0.25, -3, 3) * PI / 180 * (CFG.rollSign || 1) : 0;
+var rg = (S.state === 'run' || S.state === 'launch') ? clamp(-(S.vx || 0) * 0.2, -2.2, 2.2) * PI / 180 * (CFG.rollSign || 1) : 0;
 var rdm = smoothDamp(camS.roll || 0, rg, camS.vroll || 0, 0.3, 1e9, dt); camS.roll = rdm[0]; camS.vroll = rdm[1]; E.cam.roll = camS.roll;
 var P = E.W3(camS.p[0], camS.p[1], camS.p[2]), T = E.W3(camS.t[0], camS.t[1], camS.t[2]);
 E.cam.pos = P; E.cam.tgt = T; E.cam.fov = camS.fov * PI / 180;
@@ -2074,6 +2085,7 @@ function startRun() {
 if (S.state !== 'menu') return;
 snd('ui_tap', 0.6); $('menu').className = ''; $('mHand').className = ''; $('mini').className = 'show o2';
 S.state = 'intro'; S.introT = 0; S.auto = true; S.lastTouch = -99; S.runCoins0 = S.coins; $('tier').className = '';
+if (CFG.pullEachRun) tutoShown = false;   // C : la main remontre le geste de la fronde à chaque partie
 }
 function endRun() {
 S.state = 'over'; S.overT = 0; S.outcome = 'over'; snd('defeat', 0.6); S.slow = 1; S.slowEnd = 0;
