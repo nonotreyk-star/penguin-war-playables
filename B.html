@@ -1103,7 +1103,7 @@ var bRamp = E.batch(E.mesh(G.ramp()), 4, { pat: 4, rim: 0.25, spec: 0.5 });
 var bCone = E.batch(E.mesh(G.cone(0.5, 1, 7, [140, 205, 250, 255], [235, 250, 255, 255], true)), 90, { pat: 6, rim: 0.5, spec: 1.0 });
 var bWood = E.batch(E.mesh(G.cylinder(0.12, 1.8, 10, [140, 92, 56, 255], null, 0, [150, 100, 60, 255])), 2, { rim: 0.15 });
 var bCap = E.batch(E.mesh(G.sphere(0.2, 10, [240, 247, 255, 255])), 2, { rim: 0.3 });
-var bRope = E.batch(E.mesh(G.cylinder(0.045, 1, 6, [214, 160, 92, 255], null, 0, false)), 24, { rim: 0.2, cull: false });
+var bRope = E.batch(E.mesh(G.cylinder(0.06, 1, 8, [214, 160, 92, 255], null, 0, false)), 24, { rim: 0.2, cull: false });
 var bStone = E.batch(E.mesh(G.roundBox(1, 1, 1, 0.35, 3, [255, 255, 255, 255], 0.06)), 40, { rim: 0.2, spec: 0.2 });
 var PINE_COL = [[0.12, 0.48, 0.285], [0.24, 0.59, 0.32], [0.08, 0.39, 0.27]];
 var bPines = [A.pinelow.g, A.pinelow_snow.g, A.pinelowtall.g, A.pinelowtall_snow.g].map(function (g) { return E.batch(E.mesh(g), 700, { rim: 0.12, spec: 0.05, anim: 2 }); });
@@ -1340,13 +1340,13 @@ if (S.state === 'menu') { menuTap(); return; }
 if (S.state === 'intro' || S.state === 'over') return;
 var p = px(e); drag = { x0: p.x, y0: p.y, sx: S.tx, t: S.t }; S.touching = true; S.lastTouch = S.t; S.auto = false;
 hideTuto();
-if (S.state === 'aim') { sling.pulling = true; sling.y0 = p.y; snd('sling_stretch_0', 0.6); }
+if (S.state === 'aim' && !autoShot()) { sling.pulling = true; sling.y0 = p.y; snd('sling_stretch_0', 0.6); }
 $('ring').style.left = p.x + 'px'; $('ring').style.top = p.y + 'px'; $('ring').className = 'on';
 }
 function onMove(e) {
 if (!drag) return; var p = px(e); S.lastTouch = S.t;
 $('ring').style.left = p.x + 'px'; $('ring').style.top = p.y + 'px';
-if (S.state === 'aim') { sling.pull = clamp((p.y - sling.y0) / (window.innerHeight * 0.28), 0, 1); return; }
+if (S.state === 'aim') { if (!autoShot()) sling.pull = clamp((p.y - sling.y0) / (window.innerHeight * 0.28), 0, 1); return; }
 var gain = mpp * (CFG.fingerGain || 1.5), lim = Math.max(0, HALF - armyHalf() - 0.25), raw = drag.sx + (p.x - drag.x0) * gain;
 if (raw > lim) { drag.sx = lim; drag.x0 = p.x; raw = lim; } else if (raw < -lim) { drag.sx = -lim; drag.x0 = p.x; raw = -lim; }
 S.tx = raw;
@@ -1354,7 +1354,7 @@ S.tx = raw;
 function onUp() {
 if (AC) { try { AC.resume(); } catch (er) { } }
 if (!drag) return; drag = null; S.touching = false; $('ring').className = '';
-if (S.state === 'aim') { if (sling.pull >= 0.15) launch(); else { sling.pulling = false; sling.pull = 0; hint('Pull a bit more...'); } }
+if (S.state === 'aim' && !autoShot()) { if (sling.pull >= 0.15) launch(); else { sling.pulling = false; sling.pull = 0; hint('Pull a bit more...'); } }
 }
 $('end').addEventListener('pointerdown', function (e) { e.stopPropagation(); openStore(); });
 $('mini').addEventListener('pointerdown', function (e) { e.stopPropagation(); openStore(); });
@@ -1422,8 +1422,15 @@ stepFx(dt);
 E.updParticles(dt);
 }
 function introDur() { return S.run > 1 ? 0.6 : 0.9; }
+function autoShot() { return !!CFG.autoFirstShot && S.run === 1; }
 function stepAim(dt) {
 sling.t += dt;
+if (autoShot()) {
+if (!sling.snd && sling.t > 0.3) { sling.snd = true; snd('sling_stretch_0', 0.6); }
+var ka = clamp((sling.t - 0.3) / 0.85, 0, 1); sling.pull = Math.sin(ka * PI / 2) * 0.85;
+if (sling.t > 1.35) { launch(); return; }
+S.z = -sling.pull * 2.4; S.x = 0; return;
+}
 if (!sling.pulling) sling.pull = Math.max(0, sling.pull - dt * 4);
 if (S.auto && sling.t > (CFG.aimDemo || 1.2) && !tutoShown && CFG.aimTuto !== false) { tutoShown = true; showTuto('pull'); }
 var ad = S.run > 1 && !CFG.pullEachRun ? 0.05 : (CFG.aimDemo || 1.2);
@@ -1926,8 +1933,8 @@ var posts = [[-1.3, 0.1], [1.3, -0.1]];
 var ph = S.state === 'menu' ? 0 : S.state === 'intro' ? ss(0.1, 0.7, S.introT / introDur()) : 1;
 if (ph > 0.01) posts.forEach(function (p) { bWood.add(p[0], -0.1 - (1 - ph) * 1.9, 0.5, 0, 1.0, 1.0, 1.0, 0, 1, 1, 1, 0, 0, p[1]); bCap.add(p[0] + p[1] * -1.6, 1.72 - (1 - ph) * 1.9, 0.5, 0, 1.15, 0.7, 1.15); });
 var isAim = S.state === 'aim';
-var pull = S.state === 'aim' ? sling.pull : 0, back = 0.5 - (isAim ? 0.25 + pull * 2.4 : -0.05);
-var A0 = [lerp(-3.4, -1.42, ph), lerp(1.2, 1.55, ph), lerp(1.2, 0.5, ph)], B0 = [lerp(3.4, 1.42, ph), lerp(1.2, 1.55, ph), lerp(1.2, 0.5, ph)], Mx = 0, My = isAim ? 0.5 : lerp(0.3, 1.05, ph), Mz = back;
+var pull = S.state === 'aim' ? sling.pull : 0, back = 0.5 - (isAim ? 0.7 + pull * 2.4 : -0.05);   // en visée : la corde passe derrière le dos du pingouin, à la taille (comme dans le jeu)
+var A0 = [lerp(-3.4, -1.42, ph), lerp(1.2, 1.55, ph), lerp(1.2, 0.5, ph)], B0 = [lerp(3.4, 1.42, ph), lerp(1.2, 1.55, ph), lerp(1.2, 0.5, ph)], Mx = 0, My = isAim ? 0.26 : lerp(0.3, 1.05, ph), Mz = back;
 var n = 14, prev = null;
 for (var i = 0; i <= n; i++) {
 var t = i / n, u = 1 - t;
@@ -1965,7 +1972,7 @@ if (S.state === 'won') { p[1] += 1.2; p[2] -= 1.5; t[1] -= 0.8; fov = 60; }
 } else if (S.state === 'over') {
 p = [camS.x || 0, 7.2, S.z - 9.5]; t = [S.x * 0.5, 0, S.z + 4]; fov = 62;
 } else {
-var cdm = smoothDamp(camS.x || 0, S.x * 0.88, camS.vx || 0, 0.28, 1e9, dt);   // armée bien centrée comme dans le jeu camS.x = cdm[0]; camS.vx = cdm[1];
+var cdm = smoothDamp(camS.x || 0, S.x * 0.88, camS.vx || 0, 0.28, 1e9, dt); camS.x = cdm[0]; camS.vx = cdm[1];   // armée bien centrée comme dans le jeu
 var cx = camS.x, cy = S.y * 0.42;
 p = [cx, 2.9 * zoom + cy, S.z - 6.3 * zoom]; t = [cx + (S.x - cx) * 0.55, 0.45 + S.y * 0.7, S.z + 0.6];
 fov = 64 + 10.8 * clamp((S.v - 6.5) / 4.5, 0, 1);
